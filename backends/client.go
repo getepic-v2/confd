@@ -4,17 +4,17 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/kelseyhightower/confd/backends/consul"
-	"github.com/kelseyhightower/confd/backends/dynamodb"
-	"github.com/kelseyhightower/confd/backends/env"
-	"github.com/kelseyhightower/confd/backends/etcdv3"
-	"github.com/kelseyhightower/confd/backends/file"
-	"github.com/kelseyhightower/confd/backends/rancher"
-	"github.com/kelseyhightower/confd/backends/redis"
-	"github.com/kelseyhightower/confd/backends/ssm"
-	"github.com/kelseyhightower/confd/backends/vault"
-	"github.com/kelseyhightower/confd/backends/zookeeper"
-	"github.com/kelseyhightower/confd/log"
+	"github.com/Epic/confd/backends/consul"
+	"github.com/Epic/confd/backends/dynamodb"
+	"github.com/Epic/confd/backends/env"
+	"github.com/Epic/confd/backends/etcdv3"
+	"github.com/Epic/confd/backends/file"
+	"github.com/Epic/confd/backends/rancher"
+	"github.com/Epic/confd/backends/redis"
+	"github.com/Epic/confd/backends/ssm"
+	"github.com/Epic/confd/backends/vault"
+	"github.com/Epic/confd/backends/zookeeper"
+	"github.com/Epic/confd/log"
 )
 
 // The StoreClient interface is implemented by objects that can retrieve

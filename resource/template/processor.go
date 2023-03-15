@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kelseyhightower/confd/log"
-	util "github.com/kelseyhightower/confd/util"
+	"github.com/Epic/confd/log"
+	util "github.com/Epic/confd/util"
 )
 
 type Processor interface {

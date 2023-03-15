@@ -7,8 +7,8 @@ import (
 	"testing"
 	"text/template"
 
-	"github.com/kelseyhightower/confd/backends/env"
-	"github.com/kelseyhightower/confd/log"
+	"github.com/Epic/confd/backends/env"
+	"github.com/Epic/confd/log"
 )
 
 // createTempDirs is a helper function which creates temporary directories
