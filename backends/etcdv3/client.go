@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"google.golang.org/grpc"
 	"io/ioutil"
 	"strings"
 	"time"
@@ -118,6 +119,8 @@ func NewEtcdClient(machines []string, cert, key, caCert string, basicAuth bool, 
 		DialTimeout:          5 * time.Second,
 		DialKeepAliveTime:    10 * time.Second,
 		DialKeepAliveTimeout: 3 * time.Second,
+		DialOptions: []grpc.DialOption{grpc.WithBlock(), grpc.FailOnNonTempDialError(true),
+			grpc.WithReturnConnectionError()},
 	}
 
 	if basicAuth {
