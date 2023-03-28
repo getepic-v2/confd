@@ -119,7 +119,7 @@ func (t *TemplateResource) setVars() error {
 
 	result, err := t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 	if err != nil {
-		return err
+		log.Error("Got an error while fetching map from store: %v", err.Error())
 	}
 	log.Debug("Got the following map from store: %v", result)
 
