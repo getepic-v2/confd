@@ -1,3 +1,7 @@
+### v0.16.2
+
+3d739b4a Reset revision and reset files on disconnection or cancellation
+
 ### v0.16.1
 
 2a68295d Bump up etcd from 3.5.5 to 3.5.6.
