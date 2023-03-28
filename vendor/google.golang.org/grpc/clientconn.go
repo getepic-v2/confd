@@ -1220,8 +1220,6 @@ func (ac *addrConn) resetTransport() {
 			ac.updateConnectivityState(connectivity.Idle, err)
 		}
 		ac.mu.Unlock()
-
-		ac.tearDown(err)
 		return
 	}
 	// Success; reset backoff.
