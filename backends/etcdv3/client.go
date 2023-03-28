@@ -58,9 +58,13 @@ func (w *Watch) update(newRevision int64) {
 func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
 	w := &Watch{0, make(chan struct{}), sync.RWMutex{}}
 	go func() {
-		rch := client.Watch(context.Background(), prefix, clientv3.WithPrefix(),
-			clientv3.WithCreatedNotify())
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		leaderCtx := clientv3.WithRequireLeader(ctx)
+		rch := client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
+
 		for {
 			for wresp := range rch {
 				if wresp.CompactRevision > w.revision {
@@ -76,21 +80,23 @@ func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
 					log.Error("Watch error: %s", err.Error())
 				}
 			}
+
 			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
 			log.Warning("Resetting revision from %d to 0", w.revision)
 			w.update(0)
+
 			// Disconnected or cancelled
 			// Wait for a moment to avoid reconnecting
 			// too quickly
 			time.Sleep(time.Duration(1) * time.Second)
+
 			// Start from next revision so we are not missing anything
+			leaderCtx = clientv3.WithRequireLeader(ctx)
 			if w.revision > 0 {
-				rch = client.Watch(context.Background(), prefix, clientv3.WithPrefix(),
-					clientv3.WithRev(w.revision+1))
+				rch = client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
 			} else {
 				// Start from the latest revision
-				rch = client.Watch(context.Background(), prefix, clientv3.WithPrefix(),
-					clientv3.WithCreatedNotify())
+				rch = client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
 		}
 	}()
