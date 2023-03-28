@@ -89,7 +89,7 @@ func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
 			// Disconnected or cancelled
 			// Wait for a moment to avoid reconnecting
 			// too quickly
-			time.Sleep(time.Duration(1) * time.Second)
+			time.Sleep(time.Duration(5) * time.Second)
 
 			// Start from next revision so we are not missing anything
 			leaderCtx = clientv3.WithRequireLeader(ctx)

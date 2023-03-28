@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"runtime"
 	"syscall"
+	"time"
 
 	"github.com/Epic/confd/backends"
 	"github.com/Epic/confd/log"
@@ -25,9 +26,16 @@ func main() {
 
 	log.Info("Starting confd")
 
-	storeClient, err := backends.New(config.BackendsConfig)
-	if err != nil {
-		log.Fatal(err.Error())
+	var storeClient backends.StoreClient
+	var err error
+	for {
+		storeClient, err = backends.New(config.BackendsConfig)
+		if err != nil {
+			log.Error("Failed connecting to backend, trying again")
+			time.Sleep(time.Duration(5) * time.Second)
+			continue
+		}
+		break
 	}
 
 	config.TemplateConfig.StoreClient = storeClient
