@@ -68,7 +68,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 		for {
 			for wresp := range rch {
-				if wresp.CompactRevision > w.revision {
+				if wresp.CompactRevision > w.revision && w.revision != -1 {
 					// respect CompactRevision
 					w.update(wresp.CompactRevision)
 					log.Debug("Watch to '%s' updated to %d by CompactRevision", prefix, wresp.CompactRevision)
@@ -80,11 +80,15 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
 					if clientv3.IsConnCanceled(err) {
-						if err = c.client.Close(); err != nil {
-							log.Error("Client closing error: %s", err.Error())
-						}
+						log.Warning("Resetting revision from %d to -1", w.revision)
+						w.update(-1)
+
 						c.wm.Lock()
 						for {
+							if err = c.client.Close(); err != nil {
+								log.Error("Client closing error: %s", err.Error())
+							}
+
 							c.client, err = clientv3.New(c.cfg)
 							if err != nil {
 								log.Error("Failed connecting to backend, trying again")
@@ -99,9 +103,6 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			}
 
 			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
-			log.Warning("Resetting revision from %d to -1", w.revision)
-			w.update(-1)
-
 			// Disconnected or cancelled
 			// Wait for a moment to avoid reconnecting
 			// too quickly
