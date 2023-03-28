@@ -81,6 +81,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 					log.Error("Watch error: %s", err.Error())
 					if clientv3.IsConnCanceled(err) {
 						log.Warning("Resetting revision from %d to -1", w.revision)
+						lastRevision := w.revision
 						w.update(-1)
 
 						c.wm.Lock()
@@ -98,6 +99,8 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 							break
 						}
 						c.wm.Unlock()
+						w.update(lastRevision)
+						log.Warning("Resetting revision from -1 to %d", lastRevision)
 					}
 				}
 			}
