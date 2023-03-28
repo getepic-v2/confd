@@ -84,11 +84,11 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 						w.update(-1)
 
 						c.wm.Lock()
-						for {
-							if err = c.client.Close(); err != nil {
-								log.Error("Client closing error: %s", err.Error())
-							}
+						if err = c.client.Close(); err != nil {
+							log.Error("Client closing error: %s", err.Error())
+						}
 
+						for {
 							c.client, err = clientv3.New(c.cfg)
 							if err != nil {
 								log.Error("Failed connecting to backend, trying again")
