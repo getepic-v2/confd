@@ -86,6 +86,7 @@ func (ccb *ccBalancerWrapper) watcher() {
 				ccb.balancer.UpdateSubConnState(u.sc, balancer.SubConnState{ConnectivityState: u.state, ConnectionError: u.err})
 				if u.state == connectivity.TransientFailure && u.err != nil {
 					ccb.close()
+					ccb.cc.Close()
 				}
 				ccb.balancerMu.Unlock()
 			case *acBalancerWrapper:
