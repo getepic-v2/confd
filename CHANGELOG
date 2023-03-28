@@ -1,3 +1,7 @@
+### v0.16.3
+
+51e6eda4 Contest for leader, otherwise retry
+
 ### v0.16.2
 
 3d739b4a Reset revision and reset files on disconnection or cancellation
