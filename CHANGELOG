@@ -1,3 +1,8 @@
+### v0.16.4
+
+0df40d02 Reconnect backend always
+767cead6 Add custom dial options to stop on error
+
 ### v0.16.3
 
 51e6eda4 Contest for leader, otherwise retry
