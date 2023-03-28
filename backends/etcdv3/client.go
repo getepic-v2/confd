@@ -28,7 +28,7 @@ type Watch struct {
 func (w *Watch) WaitNext(ctx context.Context, lastRevision int64, notify chan<- int64) {
 	for {
 		w.rwl.RLock()
-		if w.revision > lastRevision {
+		if w.revision > lastRevision || w.revision == -1 {
 			w.rwl.RUnlock()
 			break
 		}
@@ -56,14 +56,14 @@ func (w *Watch) update(newRevision int64) {
 	w.cond = make(chan struct{})
 }
 
-func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
+func createWatch(c *Client, prefix string) (*Watch, error) {
 	w := &Watch{0, make(chan struct{}), sync.RWMutex{}}
 	go func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
 		leaderCtx := clientv3.WithRequireLeader(ctx)
-		rch := client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+		rch := c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
 
 		for {
@@ -79,12 +79,28 @@ func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
 				}
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
+					if clientv3.IsConnCanceled(err) {
+						if err = c.client.Close(); err != nil {
+							log.Error("Client closing error: %s", err.Error())
+						}
+						c.wm.Lock()
+						for {
+							c.client, err = clientv3.New(c.cfg)
+							if err != nil {
+								log.Error("Failed connecting to backend, trying again")
+								time.Sleep(time.Duration(5) * time.Second)
+								continue
+							}
+							break
+						}
+						c.wm.Unlock()
+					}
 				}
 			}
 
 			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
-			log.Warning("Resetting revision from %d to 0", w.revision)
-			w.update(0)
+			log.Warning("Resetting revision from %d to -1", w.revision)
+			w.update(-1)
 
 			// Disconnected or cancelled
 			// Wait for a moment to avoid reconnecting
@@ -94,10 +110,10 @@ func createWatch(client *clientv3.Client, prefix string) (*Watch, error) {
 			// Start from next revision so we are not missing anything
 			leaderCtx = clientv3.WithRequireLeader(ctx)
 			if w.revision > 0 {
-				rch = client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
+				rch = c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
 			} else {
 				// Start from the latest revision
-				rch = client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+				rch = c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
 		}
 	}()
@@ -110,6 +126,7 @@ type Client struct {
 	watches map[string]*Watch
 	// Protect watch
 	wm sync.Mutex
+	cfg clientv3.Config
 }
 
 // NewEtcdClient returns an *etcdv3.Client with a connection to named machines.
@@ -166,7 +183,7 @@ func NewEtcdClient(machines []string, cert, key, caCert string, basicAuth bool, 
 		return &Client{}, err
 	}
 
-	return &Client{client, make(map[string]*Watch), sync.Mutex{}}, nil
+	return &Client{client, make(map[string]*Watch), sync.Mutex{}, cfg}, nil
 }
 
 // GetValues queries etcd for keys prefixed by prefix.
@@ -241,7 +258,7 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 	for _, k := range keys {
 		watch, ok := c.watches[k]
 		if !ok {
-			watch, err = createWatch(c.client, k)
+			watch, err = createWatch(c, k)
 			if err != nil {
 				c.wm.Unlock()
 				return 0, err
