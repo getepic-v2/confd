@@ -101,7 +101,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			time.Sleep(time.Second * 2)
 			continue
 		}
-		if index != -1 {
+		if index != 0 {
 			t.lastIndex = index
 		}
 		if err := t.process(); err != nil {
