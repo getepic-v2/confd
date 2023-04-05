@@ -2,6 +2,7 @@ package template
 
 import (
 	"fmt"
+	clientv3 "go.etcd.io/etcd/client/v3"
 	"sync"
 	"time"
 
@@ -23,12 +24,29 @@ func Process(config Config) error {
 
 func process(ts []*TemplateResource) error {
 	var lastErr error
-	for _, t := range ts {
-		if err := t.process(); err != nil {
+	var connErr error
+	for n, t := range ts {
+		vars, err := t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
+		if err != nil {
+			log.Error("Got an error while fetching vars map from store: %v", err.Error())
+			if connErr != nil && clientv3.IsConnCanceled(err) {
+				connErr = err
+			}
+		}
+
+		log.Debug("Got the following vars map from store: %v", vars)
+		if err := t.process(vars); err != nil {
 			log.Error(err.Error())
 			lastErr = err
 		}
+
+		if (n == (len(ts) - 1)) && connErr != nil && clientv3.IsConnCanceled(connErr) {
+			if err = t.storeClient.Reconnect(); err != nil {
+				lastErr = err
+			}
+		}
 	}
+
 	return lastErr
 }
 
@@ -101,10 +119,15 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			time.Sleep(time.Second * 2)
 			continue
 		}
+
+		vars := make(map[string]string)
 		if index != 0 {
 			t.lastIndex = index
+			vars, _ = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
+			log.Debug("Got the following vars map from store: %v", vars)
 		}
-		if err := t.process(); err != nil {
+
+		if err := t.process(vars); err != nil {
 			p.errChan <- err
 		}
 	}

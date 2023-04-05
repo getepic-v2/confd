@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/fsnotify/fsnotify"
 	"github.com/Epic/confd/log"
 	util "github.com/Epic/confd/util"
+	"github.com/fsnotify/fsnotify"
 	"gopkg.in/yaml.v2"
 )
 
@@ -166,4 +166,8 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 		return output.response, output.err
 	}
 	return waitIndex, nil
+}
+
+func (c *Client) Reconnect() error {
+	return nil
 }

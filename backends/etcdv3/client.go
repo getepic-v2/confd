@@ -82,22 +82,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 						log.Warning("Resetting revision from %d to -1", w.revision)
 						lastRevision := w.revision
 						w.update(-1)
-
-						c.wm.Lock()
-						if err = c.client.Close(); err != nil {
-							log.Error("Client closing error: %s", err.Error())
-						}
-
-						for {
-							c.client, err = clientv3.New(c.cfg)
-							if err != nil || c.client == nil {
-								log.Error("Failed connecting to backend, trying again")
-								time.Sleep(time.Duration(30) * time.Second)
-								continue
-							}
-							break
-						}
-						c.wm.Unlock()
+						c.Reconnect()
 						w.update(lastRevision)
 						log.Warning("Resetting revision from -1 to %d", lastRevision)
 					}
@@ -112,20 +97,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 			// Reconnect
 			if c.client == nil {
-				c.wm.Lock()
-				if c.client == nil {
-					var err error
-					for {
-						c.client, err = clientv3.New(c.cfg)
-						if err != nil || c.client == nil {
-							log.Error("Failed connecting to backend, trying again")
-							time.Sleep(time.Duration(30) * time.Second)
-							continue
-						}
-						break
-					}
-				}
-				c.wm.Unlock()
+				c.Reconnect()
 			}
 
 			// Start from next revision so we are not missing anything
@@ -314,4 +286,25 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 		return 0, ctx.Err()
 	}
 	return 0, err
+}
+
+func (c *Client) Reconnect() error {
+	c.wm.Lock()
+	if c.client != nil {
+		if err := c.client.Close(); err != nil {
+			log.Error("Client closing error: %s", err.Error())
+		}
+	}
+	var err error
+	for {
+		c.client, err = clientv3.New(c.cfg)
+		if err != nil || c.client == nil {
+			log.Error("Failed connecting to backend, trying again")
+			time.Sleep(time.Duration(30) * time.Second)
+			continue
+		}
+		break
+	}
+	c.wm.Unlock()
+	return err
 }

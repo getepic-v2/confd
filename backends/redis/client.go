@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/garyburd/redigo/redis"
 	"github.com/Epic/confd/log"
+	"github.com/garyburd/redigo/redis"
 )
 
 
@@ -293,4 +293,8 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 	case r := <- c.pscChan:
 		return r.waitIndex, r.err
 	}
+}
+
+func (c *Client) Reconnect() error {
+	return nil
 }

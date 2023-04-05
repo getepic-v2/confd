@@ -112,20 +112,13 @@ func NewTemplateResource(path string, config Config) (*TemplateResource, error) 
 }
 
 // setVars sets the Vars for template resource.
-func (t *TemplateResource) setVars() error {
-	var err error
+func (t *TemplateResource) setVars(vars map[string]string) error {
 	log.Debug("Retrieving keys from store")
 	log.Debug("Key prefix set to " + t.Prefix)
 
-	result, err := t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
-	if err != nil {
-		log.Error("Got an error while fetching map from store: %v", err.Error())
-	}
-	log.Debug("Got the following map from store: %v", result)
-
 	t.store.Purge()
 
-	for k, v := range result {
+	for k, v := range vars {
 		t.store.Set(path.Join("/", strings.TrimPrefix(k, t.Prefix)), v)
 	}
 	return nil
@@ -286,11 +279,11 @@ func runCommand(cmd string) error {
 // from the store, then we stage a candidate configuration file, and finally sync
 // things up.
 // It returns an error if any.
-func (t *TemplateResource) process() error {
+func (t *TemplateResource) process(vars map[string]string) error {
 	if err := t.setFileMode(); err != nil {
 		return err
 	}
-	if err := t.setVars(); err != nil {
+	if err := t.setVars(vars); err != nil {
 		return err
 	}
 	if err := t.createStageFile(); err != nil {

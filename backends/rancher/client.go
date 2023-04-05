@@ -180,3 +180,7 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 		}
 	}
 }
+
+func (c *Client) Reconnect() error {
+	return nil
+}

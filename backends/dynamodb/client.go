@@ -3,10 +3,10 @@ package dynamodb
 import (
 	"os"
 
+	"github.com/Epic/confd/log"
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/dynamodb"
-	"github.com/Epic/confd/log"
 )
 
 // Client is a wrapper around the DynamoDB client
@@ -108,4 +108,8 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, stopChan chan bool) (uint64, error) {
 	<-stopChan
 	return 0, nil
+}
+
+func (c *Client) Reconnect() error {
+	return nil
 }
