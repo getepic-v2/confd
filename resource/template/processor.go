@@ -29,7 +29,7 @@ func process(ts []*TemplateResource) error {
 		vars, err := t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 		if err != nil {
 			log.Error("Got an error while fetching vars map from store: %v", err.Error())
-			if connErr != nil && clientv3.IsConnCanceled(err) {
+			if connErr == nil && clientv3.IsConnCanceled(err) {
 				connErr = err
 			}
 		}
