@@ -62,8 +62,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
-		leaderCtx := clientv3.WithRequireLeader(ctx)
-		rch := c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+		rch := c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
 
 		for {
@@ -91,9 +90,9 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 						for {
 							c.client, err = clientv3.New(c.cfg)
-							if err != nil {
+							if err != nil || c.client == nil {
 								log.Error("Failed connecting to backend, trying again")
-								time.Sleep(time.Duration(5) * time.Second)
+								time.Sleep(time.Duration(30) * time.Second)
 								continue
 							}
 							break
@@ -111,13 +110,30 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			// too quickly
 			time.Sleep(time.Duration(5) * time.Second)
 
+			// Reconnect
+			if c.client == nil {
+				c.wm.Lock()
+				if c.client == nil {
+					var err error
+					for {
+						c.client, err = clientv3.New(c.cfg)
+						if err != nil || c.client == nil {
+							log.Error("Failed connecting to backend, trying again")
+							time.Sleep(time.Duration(30) * time.Second)
+							continue
+						}
+						break
+					}
+				}
+				c.wm.Unlock()
+			}
+
 			// Start from next revision so we are not missing anything
-			leaderCtx = clientv3.WithRequireLeader(ctx)
 			if w.revision > 0 {
-				rch = c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
+				rch = c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
 			} else {
 				// Start from the latest revision
-				rch = c.client.Watch(leaderCtx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+				rch = c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
 		}
 	}()

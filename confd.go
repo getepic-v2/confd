@@ -32,7 +32,7 @@ func main() {
 		storeClient, err = backends.New(config.BackendsConfig)
 		if err != nil {
 			log.Error("Failed connecting to backend, trying again")
-			time.Sleep(time.Duration(5) * time.Second)
+			time.Sleep(time.Duration(30) * time.Second)
 			continue
 		}
 		break
