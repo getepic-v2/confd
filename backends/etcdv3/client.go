@@ -77,24 +77,26 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 				}
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
-					if clientv3.IsConnCanceled(err) {
-						break
-					}
 				}
 			}
 
-			// Disconnected or cancelled, Reconnect
+			// Disconnected or cancelled
 			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
-			log.Warning("Resetting revision from %d to -1", w.revision)
 			lastRevision := w.revision
+
+			log.Warning("Resetting revision from %d to -1", w.revision)
 			w.update(-1)
+
+			// Reconnect
+			time.Sleep(time.Duration(5) * time.Second)
 			c.Reconnect()
-			w.update(lastRevision)
+
+			// Reconnected
 			log.Warning("Resetting revision from -1 to %d", lastRevision)
+			w.update(lastRevision)
 
 			if c.client == nil {
 				log.Error("Failed to recognise client, will try to connect again")
-				time.Sleep(time.Duration(1) * time.Second)
 				continue
 			}
 
