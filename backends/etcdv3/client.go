@@ -61,10 +61,7 @@ func (w *Watch) update(newRevision int64) {
 func createWatch(c *Client, prefix string) (*Watch, error) {
 	w := &Watch{0, make(chan struct{}), sync.RWMutex{}}
 	go func() {
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-
-		rch := c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+		rch := c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
 
 		for {
@@ -103,10 +100,10 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 			// Start from next revision so we are not missing anything
 			if w.revision > 0 {
-				rch = c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
+				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
 			} else {
 				// Start from the latest revision
-				rch = c.client.Watch(ctx, prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
+				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
 		}
 	}()
