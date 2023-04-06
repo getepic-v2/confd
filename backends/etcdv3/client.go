@@ -69,12 +69,9 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			for wresp := range rch {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
-					if clientv3.IsConnCanceled(err) {
-						log.Warning("Recoverable connection error, auto reconnecting")
-						w.update(-1)
-						c.Reconnect()
-						w.update(lastRevision)
-					}
+					w.update(-1)
+					c.Reconnect()
+					w.update(lastRevision)
 				}
 
 				if wresp.CompactRevision > w.revision && w.revision != -1 {
@@ -99,9 +96,13 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			log.Warning("Watch to '%s' stopped at revision %d, to be resumed", prefix, lastRevision)
 			time.Sleep(time.Duration(1) * time.Second)
 
+			if c.client == nil {
+				continue
+			}
+
 			// Start from next revision so we are not missing anything
 			if w.revision > 0 {
-				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
+				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(lastRevision+1))
 			} else {
 				// Start from the latest revision
 				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
