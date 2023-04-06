@@ -63,9 +63,9 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 	go func() {
 		rch := c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
-		lastRevision := int64(0)
 
 		for {
+			lastRevision := w.revision
 			for wresp := range rch {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
@@ -95,7 +95,7 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			c.Reconnect()
 
 			// Reconnected
-			log.Warning("Watch to '%s' resumed at revision %d", prefix, w.revision)
+			log.Warning("Watch to be '%s' resumed at revision %d", prefix, lastRevision)
 			w.update(lastRevision)
 
 			if c.client == nil {
@@ -132,7 +132,7 @@ func NewEtcdClient(machines []string, cert, key, caCert string, basicAuth bool, 
 		DialKeepAliveTime:    10 * time.Second,
 		DialKeepAliveTimeout: 3 * time.Second,
 		DialOptions: []grpc.DialOption{grpc.WithBlock(), grpc.FailOnNonTempDialError(true),
-			grpc.WithReturnConnectionError()},
+			grpc.WithReturnConnectionError(), grpc.WithDisableRetry()},
 	}
 
 	if basicAuth {
