@@ -63,36 +63,39 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 	go func() {
 		rch := c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 		log.Debug("Watch created on %s", prefix)
+		lastRevision := int64(0)
 
 		for {
 			for wresp := range rch {
-				if wresp.CompactRevision > w.revision && w.revision != -1 {
-					// respect CompactRevision
-					w.update(wresp.CompactRevision)
-					log.Debug("Watch to '%s' updated to %d by CompactRevision", prefix, wresp.CompactRevision)
-				} else if wresp.Header.GetRevision() > w.revision {
-					// Watch created or updated
-					w.update(wresp.Header.GetRevision())
-					log.Debug("Watch to '%s' updated to %d by header revision", prefix, wresp.Header.GetRevision())
-				}
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
+					if clientv3.IsConnCanceled(err) {
+						break
+					}
+				}
+
+				if wresp.CompactRevision > w.revision && w.revision != -1 {
+					// respect CompactRevision
+					lastRevision = wresp.CompactRevision
+					w.update(lastRevision)
+					log.Debug("Watch to '%s' updated to %d by CompactRevision", prefix, lastRevision)
+				} else if wresp.Header.GetRevision() > w.revision && w.revision != -1 {
+					// Watch created or updated
+					lastRevision = wresp.Header.GetRevision()
+					w.update(lastRevision)
+					log.Debug("Watch to '%s' updated to %d by header revision", prefix, lastRevision)
 				}
 			}
 
 			// Disconnected or cancelled
-			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
-			lastRevision := w.revision
-
-			log.Warning("Resetting revision from %d to -1", w.revision)
+			log.Warning("Watch to '%s' stopped at revision %d", prefix, lastRevision)
 			w.update(-1)
 
 			// Reconnect
-			time.Sleep(time.Duration(5) * time.Second)
 			c.Reconnect()
 
 			// Reconnected
-			log.Warning("Resetting revision from -1 to %d", lastRevision)
+			log.Warning("Watch to '%s' resumed at revision %d", prefix, w.revision)
 			w.update(lastRevision)
 
 			if c.client == nil {
