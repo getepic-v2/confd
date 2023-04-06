@@ -70,7 +70,10 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
 					if clientv3.IsConnCanceled(err) {
-						break;
+						log.Warning("Recoverable connection error, auto reconnecting")
+						w.update(-1)
+						c.Reconnect()
+						w.update(lastRevision)
 					}
 				}
 
@@ -87,13 +90,14 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 				}
 			}
 
+			if c.client == nil {
+				log.Warning("Client connection lost, auto reconnecting")
+				c.Reconnect()
+			}
 
 			// Disconnected or cancelled
 			log.Warning("Watch to '%s' stopped at revision %d, to be resumed", prefix, lastRevision)
-			w.update(-1)
 			time.Sleep(time.Duration(1) * time.Second)
-			c.Reconnect()
-			w.update(lastRevision)
 
 			// Start from next revision so we are not missing anything
 			if w.revision > 0 {
