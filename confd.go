@@ -3,6 +3,8 @@ package main
 import (
 	"flag"
 	"fmt"
+	"hash/maphash"
+	"math/rand"
 	"os"
 	"os/signal"
 	"runtime"
@@ -28,11 +30,12 @@ func main() {
 
 	var storeClient backends.StoreClient
 	var err error
+	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
 	for {
 		storeClient, err = backends.New(config.BackendsConfig)
 		if err != nil {
 			log.Error("Failed connecting to backend, trying again")
-			time.Sleep(time.Duration(30) * time.Second)
+			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
 			continue
 		}
 		break

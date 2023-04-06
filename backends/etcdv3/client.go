@@ -5,7 +5,9 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"google.golang.org/grpc"
+	"hash/maphash"
 	"io/ioutil"
+	"math/rand"
 	"strings"
 	"time"
 
@@ -79,25 +81,24 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
 					if clientv3.IsConnCanceled(err) {
-						log.Warning("Resetting revision from %d to -1", w.revision)
-						lastRevision := w.revision
-						w.update(-1)
-						c.Reconnect()
-						w.update(lastRevision)
-						log.Warning("Resetting revision from -1 to %d", lastRevision)
+						break
 					}
 				}
 			}
 
+			// Disconnected or cancelled, Reconnect
 			log.Warning("Watch to '%s' stopped at revision %d", prefix, w.revision)
-			// Disconnected or cancelled
-			// Wait for a moment to avoid reconnecting
-			// too quickly
-			time.Sleep(time.Duration(5) * time.Second)
+			log.Warning("Resetting revision from %d to -1", w.revision)
+			lastRevision := w.revision
+			w.update(-1)
+			c.Reconnect()
+			w.update(lastRevision)
+			log.Warning("Resetting revision from -1 to %d", lastRevision)
 
-			// Reconnect
 			if c.client == nil {
-				c.Reconnect()
+				log.Error("Failed to recognise client, will try to connect again")
+				time.Sleep(time.Duration(1) * time.Second)
+				continue
 			}
 
 			// Start from next revision so we are not missing anything
@@ -295,12 +296,14 @@ func (c *Client) Reconnect() error {
 			log.Error("Client closing error: %s", err.Error())
 		}
 	}
+
 	var err error
+	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
 	for {
 		c.client, err = clientv3.New(c.cfg)
 		if err != nil || c.client == nil {
 			log.Error("Failed connecting to backend, trying again")
-			time.Sleep(time.Duration(30) * time.Second)
+			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
 			continue
 		}
 		break
