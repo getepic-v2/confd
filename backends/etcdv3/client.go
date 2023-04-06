@@ -65,46 +65,45 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 		log.Debug("Watch created on %s", prefix)
 
 		for {
-			lastRevision := w.revision
 			for wresp := range rch {
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
-					w.update(-1)
-					c.Reconnect()
-					w.update(lastRevision)
+					break
 				}
 
 				if wresp.CompactRevision > w.revision && w.revision != -1 {
 					// respect CompactRevision
-					lastRevision = wresp.CompactRevision
-					w.update(lastRevision)
-					log.Debug("Watch to '%s' updated to %d by CompactRevision", prefix, lastRevision)
+					w.update(wresp.CompactRevision)
+					log.Debug("Watch to '%s' updated to %d by CompactRevision", prefix, wresp.CompactRevision)
 				} else if wresp.Header.GetRevision() > w.revision && w.revision != -1 {
 					// Watch created or updated
-					lastRevision = wresp.Header.GetRevision()
-					w.update(lastRevision)
-					log.Debug("Watch to '%s' updated to %d by header revision", prefix, lastRevision)
+					w.update(wresp.Header.GetRevision())
+					log.Debug("Watch to '%s' updated to %d by header revision", prefix, wresp.Header.GetRevision())
 				}
 			}
 
-			if c.client == nil {
-				log.Warning("Client connection lost, auto reconnecting")
-				c.Reconnect()
-			}
-
 			// Disconnected or cancelled
-			log.Warning("Watch to '%s' stopped at revision %d, to be resumed", prefix, lastRevision)
-			time.Sleep(time.Duration(1) * time.Second)
+			log.Warning("Watch to '%s' stopped at revision %d, to be resumed", prefix, w.revision)
+			c.state = -1
+
+			// Reconnect
+			c.stateLock.Lock()
+			if c.state == -1 {
+				lastRevision := w.revision
+				w.update(-1)
+				c.Reconnect()
+				w.update(lastRevision)
+				c.state = 0
+			}
+			c.stateLock.Unlock()
 
 			// Start from next revision so we are not missing anything
-			c.wm.Lock()
 			if w.revision > 0 {
-				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(lastRevision+1))
+				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(w.revision+1))
 			} else {
 				// Start from the latest revision
 				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
-			c.wm.Unlock()
 		}
 	}()
 	return w, nil
@@ -115,8 +114,10 @@ type Client struct {
 	client  *clientv3.Client
 	watches map[string]*Watch
 	// Protect watch
-	wm sync.Mutex
-	cfg clientv3.Config
+	wm        sync.Mutex
+	cfg       clientv3.Config
+	state     int
+	stateLock sync.Mutex
 }
 
 // NewEtcdClient returns an *etcdv3.Client with a connection to named machines.
@@ -173,7 +174,7 @@ func NewEtcdClient(machines []string, cert, key, caCert string, basicAuth bool, 
 		return &Client{}, err
 	}
 
-	return &Client{client, make(map[string]*Watch), sync.Mutex{}, cfg}, nil
+	return &Client{client, make(map[string]*Watch), sync.Mutex{}, cfg, 0, sync.Mutex{}}, nil
 }
 
 // GetValues queries etcd for keys prefixed by prefix.
