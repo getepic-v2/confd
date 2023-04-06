@@ -96,17 +96,15 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 			log.Warning("Watch to '%s' stopped at revision %d, to be resumed", prefix, lastRevision)
 			time.Sleep(time.Duration(1) * time.Second)
 
-			if c.client == nil {
-				continue
-			}
-
 			// Start from next revision so we are not missing anything
+			c.wm.Lock()
 			if w.revision > 0 {
 				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithRev(lastRevision+1))
 			} else {
 				// Start from the latest revision
 				rch = c.client.Watch(context.Background(), prefix, clientv3.WithPrefix(), clientv3.WithCreatedNotify())
 			}
+			c.wm.Unlock()
 		}
 	}()
 	return w, nil
