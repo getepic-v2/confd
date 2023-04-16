@@ -66,11 +66,6 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 		for {
 			for wresp := range rch {
-				if err := wresp.Err(); err != nil {
-					log.Error("Watch error: %s", err.Error())
-					break
-				}
-
 				if wresp.CompactRevision > w.revision && w.revision != -1 {
 					// respect CompactRevision
 					w.update(wresp.CompactRevision)
@@ -79,6 +74,13 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 					// Watch created or updated
 					w.update(wresp.Header.GetRevision())
 					log.Debug("Watch to '%s' updated to %d by header revision", prefix, wresp.Header.GetRevision())
+				}
+
+				if err := wresp.Err(); err != nil {
+					log.Error("Watch error: %s", err.Error())
+					if clientv3.IsConnCanceled(err) {
+						break
+					}
 				}
 			}
 
