@@ -189,7 +189,7 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 	maxTxnOps := 128
 	getOps := make([]string, 0, maxTxnOps)
 	doTxn := func(ops []string) error {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(3)*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(5)*time.Second)
 		defer cancel()
 
 		txnOps := make([]clientv3.Op, 0, maxTxnOps)
