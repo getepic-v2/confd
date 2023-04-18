@@ -201,10 +201,26 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 				clientv3.WithRev(first_rev)))
 		}
 
-		result, err := c.client.Txn(ctx).Then(txnOps...).Commit()
-		if err != nil {
-			return err
+		var err error
+		var result *clientv3.TxnResponse
+		for {
+			result, err = c.client.Txn(ctx).Then(txnOps...).Commit()
+			if err == nil {
+				break
+			}
+
+			log.Error("Got an error while fetching vars map from store: %v", err.Error())
+			c.state = -1
+
+			// Reconnect
+			c.stateLock.Lock()
+			if c.state == -1 {
+				c.Reconnect()
+				c.state = 0
+			}
+			c.stateLock.Unlock()
 		}
+
 		for i, r := range result.Responses {
 			originKey := ops[i]
 			// append a '/' if not already exists
