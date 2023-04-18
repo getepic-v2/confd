@@ -120,18 +120,23 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			continue
 		}
 
+		var storeErr error
 		vars := make(map[string]string)
 		if index != 0 {
-			t.lastIndex = index
-			vars, err = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
-			if err != nil {
-				log.Error("Got an error while fetching vars map from store: %v", err.Error())
+			vars, storeErr = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
+			if storeErr != nil {
+				log.Error("Got an error while fetching vars map from store: %v", storeErr.Error())
+			} else {
+				log.Debug("Got the following vars map from store: %v", vars)
 			}
-			log.Debug("Got the following vars map from store: %v", vars)
 		}
 
 		if err := t.process(vars); err != nil {
 			p.errChan <- err
+		}
+
+		if index != 0 && storeErr == nil {
+			t.lastIndex = index
 		}
 	}
 }
