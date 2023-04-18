@@ -2,9 +2,7 @@ package template
 
 import (
 	"fmt"
-	v3rpc "go.etcd.io/etcd/api/v3/v3rpc/rpctypes"
 	clientv3 "go.etcd.io/etcd/client/v3"
-	"strings"
 	"sync"
 	"time"
 
@@ -28,6 +26,7 @@ func process(ts []*TemplateResource) error {
 	var lastErr error
 	var connErr error
 	for n, t := range ts {
+		log.Debug("Retrieving keys from store, key prefix set to " + t.Prefix)
 		vars, err := t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 		if err != nil {
 			log.Error("Got an error while fetching vars map from store: %v", err.Error())
@@ -124,16 +123,13 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 
 		vars := make(map[string]string)
 		if index != 0 {
+			log.Debug("Retrieving keys from store, key prefix set to " + t.Prefix)
 			vars, err = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 			if err != nil {
 				log.Error("Got an error while fetching vars map from store: %v", err.Error())
 
 				if t.lastIndex == 0 {
-					isAuthError := (strings.Compare(err.Error(), v3rpc.ErrGRPCInvalidAuthToken.Error()) == 0) ||
-						(strings.Compare(err.Error(), v3rpc.ErrGRPCAuthOldRevision.Error()) == 0)
-					if clientv3.IsConnCanceled(err) || isAuthError {
-						t.storeClient.Reconnect()
-					}
+					t.storeClient.Reconnect()
 				}
 
 				t.lastIndex = 0

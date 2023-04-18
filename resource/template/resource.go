@@ -113,9 +113,6 @@ func NewTemplateResource(path string, config Config) (*TemplateResource, error) 
 
 // setVars sets the Vars for template resource.
 func (t *TemplateResource) setVars(vars map[string]string) error {
-	log.Debug("Retrieving keys from store")
-	log.Debug("Key prefix set to " + t.Prefix)
-
 	t.store.Purge()
 
 	for k, v := range vars {
