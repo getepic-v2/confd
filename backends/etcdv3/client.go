@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	v3rpc "go.etcd.io/etcd/api/v3/v3rpc/rpctypes"
 	"google.golang.org/grpc"
 	"hash/maphash"
 	"io/ioutil"
@@ -78,7 +79,9 @@ func createWatch(c *Client, prefix string) (*Watch, error) {
 
 				if err := wresp.Err(); err != nil {
 					log.Error("Watch error: %s", err.Error())
-					if clientv3.IsConnCanceled(err) {
+					isAuthError := (strings.Compare(err.Error(), v3rpc.ErrGRPCInvalidAuthToken.Error()) == 0) ||
+						(strings.Compare(err.Error(), v3rpc.ErrGRPCAuthOldRevision.Error()) == 0)
+					if clientv3.IsConnCanceled(err) || isAuthError {
 						break
 					}
 				}
