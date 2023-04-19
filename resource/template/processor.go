@@ -3,6 +3,7 @@ package template
 import (
 	"fmt"
 	clientv3 "go.etcd.io/etcd/client/v3"
+	"reflect"
 	"sync"
 	"time"
 
@@ -155,6 +156,11 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			}
 		}
 
+		if reflect.DeepEqual(t.lastVars, vars) {
+			continue
+		}
+
+		t.lastVars = vars
 		if err := t.process(vars); err != nil {
 			p.errChan <- err
 		}
