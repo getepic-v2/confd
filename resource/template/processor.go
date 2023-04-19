@@ -157,7 +157,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 		}
 
 		log.Debug("Last index: %d, current index: %d", t.lastIndex, index)
-		log.Debug("Last vars: %d, current vars: %d, continuing on equal", t.lastIndex, vars)
+		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastIndex, vars)
 
 		if reflect.DeepEqual(t.lastVars, vars) {
 			continue
