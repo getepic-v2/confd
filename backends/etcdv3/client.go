@@ -294,7 +294,9 @@ func (c *Client) Reconnect() error {
 	c.wm.Lock()
 	if c.client != nil {
 		if conn := c.client.ActiveConnection(); conn != nil && conn.GetState() == connectivity.Ready {
-			return nil
+			if _, err := c.client.AuthStatus(context.Background()); err == nil {
+				return nil
+			}
 		}
 
 		if err := c.client.Close(); err != nil {
