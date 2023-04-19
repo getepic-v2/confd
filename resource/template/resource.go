@@ -7,6 +7,7 @@ import (
 	"io/ioutil"
 	"os"
 	"os/exec"
+	"os/user"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -43,6 +44,7 @@ type TemplateResource struct {
 	Dest          string
 	FileMode      os.FileMode
 	Gid           int
+	Group         string
 	Keys          []string
 	Mode          string
 	Prefix        string
@@ -50,6 +52,7 @@ type TemplateResource struct {
 	Src           string
 	StageFile     *os.File
 	Uid           int
+	User          string
 	funcMap       map[string]interface{}
 	lastIndex     uint64
 	keepStageFile bool
@@ -95,12 +98,32 @@ func NewTemplateResource(path string, config Config) (*TemplateResource, error) 
 		return nil, ErrEmptySrc
 	}
 
-	if tr.Uid == -1 {
-		tr.Uid = os.Geteuid()
+	uid := tr.Uid
+	tr.Uid = os.Geteuid()
+	if u, err := user.Lookup(tr.User); err == nil {
+		if uid, err := strconv.Atoi(u.Uid); err == nil {
+			tr.Uid = uid
+		}
 	}
 
-	if tr.Gid == -1 {
-		tr.Gid = os.Getegid()
+	if u, err := user.LookupId(strconv.Itoa(uid)); err == nil {
+		if uid, err := strconv.Atoi(u.Uid); err == nil {
+			tr.Uid = uid
+		}
+	}
+
+	gid := tr.Gid
+	tr.Gid = os.Getegid()
+	if u, err := user.LookupGroup(tr.Group); err == nil {
+		if gid, err := strconv.Atoi(u.Gid); err == nil {
+			tr.Gid = gid
+		}
+	}
+
+	if u, err := user.LookupGroupId(strconv.Itoa(gid)); err == nil {
+		if gid, err := strconv.Atoi(u.Gid); err == nil {
+			tr.Gid = gid
+		}
 	}
 
 	tr.Src = filepath.Join(config.TemplateDir, tr.Src)
