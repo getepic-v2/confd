@@ -138,6 +138,11 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			continue
 		}
 
+		log.Debug("Last index: %d, current index: %d", t.lastIndex, index)
+		if t.lastIndex == index && index != 0 {
+			continue
+		}
+
 		vars := make(map[string]string)
 		if index != 0 {
 			log.Debug("Retrieving keys from store, key prefix set to " + t.Prefix)
@@ -156,9 +161,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			}
 		}
 
-		log.Debug("Last index: %d, current index: %d", t.lastIndex, index)
-		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastIndex, vars)
-
+		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastVars, vars)
 		if reflect.DeepEqual(t.lastVars, vars) {
 			continue
 		}

@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/connectivity"
 	"hash/maphash"
 	"io/ioutil"
+	"math"
 	"math/rand"
 	"strings"
 	"time"
@@ -283,7 +284,7 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 	}
 	select {
 	case nextRevision := <-notify:
-		return uint64(nextRevision), err
+		return uint64(math.Max(0, float64(nextRevision))), err
 	case <-ctx.Done():
 		return 0, ctx.Err()
 	}
