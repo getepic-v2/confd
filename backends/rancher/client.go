@@ -146,7 +146,7 @@ func (c *Client) waitVersion(prefix string, version string) (string, error) {
 	}
 }
 
-func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, stopChan chan bool) (uint64, error) {
+func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, waitMaxIndex uint64, stopChan chan bool) (uint64, error) {
 	// return something > 0 to trigger an initial retrieval from the store
 	if waitIndex == 0 {
 		return 1, nil

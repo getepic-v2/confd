@@ -3,6 +3,7 @@ package template
 import (
 	"fmt"
 	clientv3 "go.etcd.io/etcd/client/v3"
+	"math"
 	"reflect"
 	"sync"
 	"time"
@@ -130,7 +131,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 	defer p.wg.Done()
 	keys := util.AppendPrefix(t.Prefix, t.Keys)
 	for {
-		index, err := t.storeClient.WatchPrefix(t.Prefix, keys, t.lastIndex, p.stopChan)
+		index, err := t.storeClient.WatchPrefix(t.Prefix, keys, t.lastIndex, t.lastMaxIndex, p.stopChan)
 		if err != nil {
 			p.errChan <- err
 			// Prevent backend errors from consuming all resources.
@@ -155,6 +156,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 		}
 
 		t.lastIndex = index
+		t.lastMaxIndex = uint64(math.Max(float64(index), float64(t.lastMaxIndex)))
 
 		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastVars, vars)
 		if reflect.DeepEqual(t.lastVars, vars) {

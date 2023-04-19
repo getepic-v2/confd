@@ -29,10 +29,15 @@ type Watch struct {
 }
 
 // Wait until revision is greater than lastRevision
-func (w *Watch) WaitNext(ctx context.Context, lastRevision int64, notify chan<- int64) {
+func (w *Watch) WaitNext(ctx context.Context, lastRevision int64, lastMaxRevision int64, notify chan<- int64) {
 	for {
 		w.rwl.RLock()
-		if w.revision > lastRevision || w.revision == -1 {
+		if lastRevision == 0 {
+			if w.revision > lastMaxRevision {
+				w.rwl.RUnlock()
+				break
+			}
+		} else if w.revision > lastRevision || w.revision == -1 {
 			w.rwl.RUnlock()
 			break
 		}
@@ -244,7 +249,7 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 	return vars, nil
 }
 
-func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, stopChan chan bool) (uint64, error) {
+func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, waitMaxIndex uint64, stopChan chan bool) (uint64, error) {
 	var err error
 
 	// Create watch for each key
@@ -280,7 +285,7 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 	notify := make(chan int64)
 	// Wait for all watches
 	for _, v := range watches {
-		go v.WaitNext(ctx, int64(waitIndex), notify)
+		go v.WaitNext(ctx, int64(waitIndex), int64(waitMaxIndex), notify)
 	}
 	select {
 	case nextRevision := <-notify:

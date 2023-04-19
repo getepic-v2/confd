@@ -97,7 +97,7 @@ func (c *Client) getParameter(name string) (map[string]string, error) {
 }
 
 // WatchPrefix is not implemented
-func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, stopChan chan bool) (uint64, error) {
+func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, waitMaxIndex uint64, stopChan chan bool) (uint64, error) {
 	<-stopChan
 	return 0, nil
 }

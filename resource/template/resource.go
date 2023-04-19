@@ -55,6 +55,7 @@ type TemplateResource struct {
 	User          string
 	funcMap       map[string]interface{}
 	lastIndex     uint64
+	lastMaxIndex  uint64
 	lastVars      map[string]string
 	keepStageFile bool
 	noop          bool
