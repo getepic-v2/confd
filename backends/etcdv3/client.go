@@ -215,7 +215,7 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 			err = fmt.Errorf("client lost")
 		}
 
-		if err != nil {
+		if err == nil {
 			result, err = c.client.Txn(ctx).Then(txnOps...).Commit()
 		}
 
