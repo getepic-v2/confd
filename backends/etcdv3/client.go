@@ -33,7 +33,7 @@ func (w *Watch) WaitNext(ctx context.Context, lastRevision int64, lastMaxRevisio
 	for {
 		w.rwl.RLock()
 		if lastRevision == 0 {
-			if w.revision > lastMaxRevision {
+			if w.revision >= lastMaxRevision {
 				w.rwl.RUnlock()
 				break
 			}

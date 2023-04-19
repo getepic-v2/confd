@@ -155,8 +155,9 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			}
 		}
 
-		t.lastIndex = index
 		t.lastMaxIndex = uint64(math.Max(float64(index), float64(t.lastMaxIndex)))
+		t.lastMaxIndex = uint64(math.Max(float64(t.lastIndex), float64(t.lastMaxIndex)))
+		t.lastIndex = index
 
 		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastVars, vars)
 		if reflect.DeepEqual(t.lastVars, vars) {
