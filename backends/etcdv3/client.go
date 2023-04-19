@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
 	"hash/maphash"
@@ -208,9 +209,38 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 				clientv3.WithRev(first_rev)))
 		}
 
-		result, err := c.client.Txn(ctx).Then(txnOps...).Commit()
+		var result *clientv3.TxnResponse
+		var err error
+		if c.client == nil {
+			err = fmt.Errorf("client lost")
+		}
+
 		if err != nil {
-			return err
+			result, err = c.client.Txn(ctx).Then(txnOps...).Commit()
+		}
+
+		r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
+		if err != nil {
+			for {
+				log.Error("Failed connecting to backend, trying again, err: %s", err.Error())
+				time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
+
+				client, err := clientv3.New(c.cfg)
+				if err != nil {
+					continue
+				}
+
+				if client == nil {
+					err = fmt.Errorf("client lost")
+				}
+
+				result, err = client.Txn(ctx).Then(txnOps...).Commit()
+				if err != nil {
+					continue
+				}
+
+				break
+			}
 		}
 		for i, r := range result.Responses {
 			originKey := ops[i]
@@ -313,12 +343,18 @@ func (c *Client) Reconnect() error {
 	var err error
 	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
 	for {
+		log.Error("Failed connecting to backend, trying again, err: %s", err.Error())
+		time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
+
 		c.client, err = clientv3.New(c.cfg)
-		if err != nil || c.client == nil {
-			log.Error("Failed connecting to backend, trying again")
-			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
+		if err != nil {
 			continue
 		}
+
+		if c.client == nil {
+			err = fmt.Errorf("client lost")
+		}
+
 		break
 	}
 
