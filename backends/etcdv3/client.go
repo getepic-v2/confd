@@ -209,43 +209,9 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 				clientv3.WithRev(first_rev)))
 		}
 
-		var result *clientv3.TxnResponse
-		var err error
-		if c.client == nil {
-			err = fmt.Errorf("client lost")
-		}
-
-		if err == nil {
-			result, err = c.client.Txn(ctx).Then(txnOps...).Commit()
-			cancel()
-		}
-
+		result, err := c.client.Txn(ctx).Then(txnOps...).Commit()
 		if err != nil {
-			var client *clientv3.Client
-			r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
-
-			for {
-				log.Error("Failed connecting to backend, trying again, err: %s", err.Error())
-				time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
-
-				client, err = clientv3.New(c.cfg)
-				if err != nil {
-					continue
-				}
-
-				if client == nil {
-					err = fmt.Errorf("client lost")
-				}
-
-				ctx, cancel = context.WithTimeout(context.Background(), time.Duration(r.Intn(10-5)+5)*time.Second)
-				result, err = client.Txn(ctx).Then(txnOps...).Commit()
-				if err != nil {
-					continue
-				}
-
-				cancel()
-				break
-			}
+			return err
 		}
 		for i, r := range result.Responses {
 			originKey := ops[i]

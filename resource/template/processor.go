@@ -47,6 +47,7 @@ func process(ts []*TemplateResource) error {
 		if err != nil {
 			log.Error("Got an error while fetching vars map from store: %v", err.Error())
 			lastErr = err
+			t.storeClient.Reconnect()
 		}
 
 		log.Debug("Got the following vars map from store: %v", vars)
@@ -139,6 +140,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			vars, err = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 			if err != nil {
 				log.Error("Got an error while fetching vars map from store: %v", err.Error())
+				t.storeClient.Reconnect()
 				continue
 			}
 		}
