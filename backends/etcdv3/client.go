@@ -292,11 +292,11 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, sto
 
 func (c *Client) Reconnect() error {
 	c.wm.Lock()
-	if conn := c.client.ActiveConnection(); conn != nil && conn.GetState() == connectivity.Ready {
-		return nil
-	}
-
 	if c.client != nil {
+		if conn := c.client.ActiveConnection(); conn != nil && conn.GetState() == connectivity.Ready {
+			return nil
+		}
+
 		if err := c.client.Close(); err != nil {
 			log.Error("Client closing error: %s", err.Error())
 		}
