@@ -149,16 +149,11 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 			vars, err = t.storeClient.GetValues(util.AppendPrefix(t.Prefix, t.Keys))
 			if err != nil {
 				log.Error("Got an error while fetching vars map from store: %v", err.Error())
-
-				if t.lastIndex == 0 {
-					t.storeClient.Reconnect()
-				}
-
-				t.lastIndex = 0
-			} else {
-				log.Debug("Got the following vars map from store: %v", vars)
-				t.lastIndex = index
+				t.storeClient.Reconnect()
+				continue
 			}
+
+			t.lastIndex = index
 		}
 
 		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastVars, vars)
