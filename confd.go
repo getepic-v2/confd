@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"sync"
 	"syscall"
 	"time"
 
@@ -30,8 +31,15 @@ func main() {
 
 	var storeClient backends.StoreClient
 	var err error
+	var onlyOnce sync.Once
 	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
 	for {
+		onlyOnce.Do(func() {
+			if err := template.FailureProcess(config.TemplateConfig); err != nil {
+				log.Fatal(err.Error())
+			}
+		})
+
 		storeClient, err = backends.New(config.BackendsConfig)
 		if err != nil {
 			log.Error("Failed connecting to backend, trying again")

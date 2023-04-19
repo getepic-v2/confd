@@ -22,6 +22,22 @@ func Process(config Config) error {
 	return process(ts)
 }
 
+func FailureProcess(config Config) error {
+	ts, err := getTemplateResources(config)
+	if err != nil {
+		return err
+	}
+
+	for _, t := range ts {
+		vars := make(map[string]string)
+		if err := t.process(vars); err != nil {
+			log.Error("Error while processing failure case for template %s", err.Error())
+		}
+	}
+
+	return nil
+}
+
 func process(ts []*TemplateResource) error {
 	var lastErr error
 	var connErr error
