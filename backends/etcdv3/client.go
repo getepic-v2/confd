@@ -217,6 +217,7 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 
 		if err == nil {
 			result, err = c.client.Txn(ctx).Then(txnOps...).Commit()
+			cancel()
 		}
 
 		if err != nil {
@@ -236,11 +237,13 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 					err = fmt.Errorf("client lost")
 				}
 
+				ctx, cancel = context.WithTimeout(context.Background(), time.Duration(r.Intn(10-5)+5)*time.Second)
 				result, err = client.Txn(ctx).Then(txnOps...).Commit()
 				if err != nil {
 					continue
 				}
 
+				cancel()
 				break
 			}
 		}
