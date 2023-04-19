@@ -139,7 +139,7 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 		}
 
 		log.Debug("Last index: %d, current index: %d", t.lastIndex, index)
-		if t.lastIndex == index && index != 0 {
+		if t.lastIndex == index {
 			continue
 		}
 
@@ -152,9 +152,9 @@ func (p *watchProcessor) monitorPrefix(t *TemplateResource) {
 				t.storeClient.Reconnect()
 				continue
 			}
-
-			t.lastIndex = index
 		}
+
+		t.lastIndex = index
 
 		log.Debug("Last vars: %v, current vars: %v, continuing on equal", t.lastVars, vars)
 		if reflect.DeepEqual(t.lastVars, vars) {
