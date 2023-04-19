@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
-	"fmt"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
 	"hash/maphash"
@@ -299,7 +298,6 @@ func (c *Client) WatchPrefix(prefix string, keys []string, waitIndex uint64, wai
 
 func (c *Client) Reconnect() error {
 	c.wm.Lock()
-	var err error
 	if c.client != nil {
 		if conn := c.client.ActiveConnection(); conn != nil && conn.GetState() == connectivity.Ready {
 			if _, err := c.client.AuthStatus(context.Background()); err == nil {
@@ -307,27 +305,20 @@ func (c *Client) Reconnect() error {
 			}
 		}
 
-		err = c.client.Close()
+		if err := c.client.Close(); err != nil {
+			log.Error("Client closing error: %s", err.Error())
+		}
 	}
 
-	if err == nil {
-		err = fmt.Errorf("client lost")
-	}
-
+	var err error
 	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
 	for {
-		log.Error("Failed connecting to backend, trying again, err: %s", err.Error())
-		time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
-
 		c.client, err = clientv3.New(c.cfg)
-		if err != nil {
+		if err != nil || c.client == nil {
+			log.Error("Failed connecting to backend, trying again")
+			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
 			continue
 		}
-
-		if c.client == nil {
-			err = fmt.Errorf("client lost")
-		}
-
 		break
 	}
 
