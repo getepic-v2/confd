@@ -3,8 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"hash/maphash"
-	"math/rand"
+	"github.com/Epic/confd/backoff"
 	"os"
 	"os/signal"
 	"runtime"
@@ -32,7 +31,8 @@ func main() {
 	var storeClient backends.StoreClient
 	var err error
 	var onlyOnce sync.Once
-	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
+	var expBackoff = backoff.Exponential{Config: backoff.DefaultConfig}
+	var retries = 0
 	for {
 		onlyOnce.Do(func() {
 			if err := template.FailureProcess(config.TemplateConfig); err != nil {
@@ -42,8 +42,9 @@ func main() {
 
 		storeClient, err = backends.New(config.BackendsConfig)
 		if err != nil {
-			log.Error("Failed connecting to backend, trying again, err: %s", err.Error())
-			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
+			log.Error("Failed connecting to backend, retrying again %d, err: %s", retries, err.Error())
+			time.Sleep(expBackoff.Backoff(retries))
+			retries += 1
 			continue
 		}
 		break

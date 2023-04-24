@@ -4,12 +4,11 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"github.com/Epic/confd/backoff"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
-	"hash/maphash"
 	"io/ioutil"
 	"math"
-	"math/rand"
 	"strings"
 	"time"
 
@@ -311,12 +310,14 @@ func (c *Client) Reconnect() error {
 	}
 
 	var err error
-	r := rand.New(rand.NewSource(int64(new(maphash.Hash).Sum64())))
+	var expBackoff = backoff.Exponential{Config: backoff.DefaultConfig}
+	var retries = 0
 	for {
 		c.client, err = clientv3.New(c.cfg)
 		if err != nil || c.client == nil {
-			log.Error("Failed connecting to backend, trying again")
-			time.Sleep(time.Duration(r.Intn(15-5)+5) * time.Second)
+			log.Error("Failed connecting to backend, retrying again %d,", retries)
+			time.Sleep(expBackoff.Backoff(retries))
+			retries += 1
 			continue
 		}
 		break
