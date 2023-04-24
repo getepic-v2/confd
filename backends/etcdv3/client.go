@@ -315,7 +315,7 @@ func (c *Client) Reconnect() error {
 	for {
 		c.client, err = clientv3.New(c.cfg)
 		if err != nil || c.client == nil {
-			log.Error("Failed connecting to backend, retrying again %d,", retries)
+			log.Error("Failed connecting to backend, retrying again %d", retries)
 			time.Sleep(expBackoff.Backoff(retries))
 			retries += 1
 			continue

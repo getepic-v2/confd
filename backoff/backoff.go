@@ -106,5 +106,5 @@ var DefaultConfig = Config{
 	BaseDelay:  1.0 * time.Second,
 	Multiplier: 1.6,
 	Jitter:     0.2,
-	MaxDelay:   180 * time.Second,
+	MaxDelay:   300 * time.Second,
 }
