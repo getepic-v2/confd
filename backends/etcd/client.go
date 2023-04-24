@@ -177,7 +177,8 @@ func (c *Client) GetValues(keys []string) (map[string]string, error) {
 			txnOps = append(txnOps, clientv3.OpGet(k,
 				clientv3.WithPrefix(),
 				clientv3.WithSort(clientv3.SortByKey, clientv3.SortDescend),
-				clientv3.WithRev(first_rev)))
+				clientv3.WithRev(first_rev),
+				clientv3.WithSerializable()))
 		}
 
 		result, err := c.client.Txn(ctx).Then(txnOps...).Commit()
